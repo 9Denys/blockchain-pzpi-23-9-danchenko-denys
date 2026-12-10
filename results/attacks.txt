@@ -1,0 +1,46 @@
+[attacks] Перевірка 1 — Зміна суми в історії
+Валідний ланцюг height=3. У копії на height=2 суму 17 змінено на 18. Корінь і хеш збережено.
+Очікуємо  Block 2: Merkle root does not match the block transactions
+Фактично  Block 2: Merkle root does not match the block transactions
+PASS
+
+[attacks] Перевірка 2 — Перевірка зв’язку після нового PoW
+У копії блока 2 час 20 → 21, PoW обчислено повторно.
+Старий хеш     0005d41c1d4a1d3d6b490dec1e442edee5c75f5fb0cdc5280db0cb7c68c89966
+Новий хеш      0000a2fbf3e0f740673b72c3590f9f2cd9710a40d11d701240c08cb756aa21fb
+previous_hash  0005d41c1d4a1d3d6b490dec1e442edee5c75f5fb0cdc5280db0cb7c68c89966 (блок 3)
+Локальний PoW=True, префікс до блока 2 valid=True
+Очікуємо  Block 3: Block previous_hash does not match the previous block
+Фактично  Block 3: Block previous_hash does not match the previous block
+PASS
+
+[attacks] Перевірка 3 — Некоректний підпис
+Початок   баланс=50 наступний nonce=0
+Сума=17 комісія=2 nonce=0. Замінено тільки підпис.
+Очікуємо  Invalid transaction signature
+Фактично  Invalid transaction signature
+Приймання переказу в мемпул
+Очікуємо  Invalid transaction signature
+Фактично  Invalid transaction signature
+PASS
+
+[attacks] Перевірка 4 — Подвійна витрата
+Початок   баланс=50 наступний nonce=0
+Прийнято  сума=50 комісія=0 nonce=0
+Резерв=50 доступно=0
+Другий    сума=50 комісія=0 nonce=1
+Очікуємо  Insufficient available balance for amount and fee
+Фактично  Insufficient available balance for amount and fee
+PASS
+
+[attacks] Перевірка 5 — Повтор підтвердженого переказу
+Початок   баланс=50 наступний nonce=0
+Повтор txid=38571f326a6b195e28f7d3f2ffa48c66abcfe695c1910193638db92310d64e92
+nonce=0 очікуваний nonce=1
+Очікуємо  Stale nonce: confirmed next nonce is 1
+Фактично  Stale nonce: confirmed next nonce is 1
+Інший переказ txid=3a4a1be514b66e5a39b551ead124faf4a4e1bf2236f2bd26f344b587e9d6ea9f
+nonce=0 очікуваний nonce=1
+Очікуємо  Stale nonce: confirmed next nonce is 1
+Фактично  Stale nonce: confirmed next nonce is 1
+PASS

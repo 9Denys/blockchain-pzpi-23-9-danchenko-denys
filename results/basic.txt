@@ -1,0 +1,11 @@
+[basic] Гаманці, переказ і відновлення
+Гаманці A=baf58d5a68312f5b10a546269f79b10e83def43ff8320bfb77322c5aabb84481
+        B=07698216567f6182d3c5a7afe6bf087930c8b7e0f1266767056ef26fadc92e33
+Початок   height=0 genesis=00046f8ced794cc460658c67d0bf4d92190a7a85f5d91080de883a35aa33b064
+Майнінг   height=1 винагорода=50 баланс A=50
+Переказ   сума=17 комісія=2 nonce=0
+          txid=4f94ee092be7a8cb51fe38b0c6c6f173e81e0329d714ac28ce03e1b4e2b2f66c мемпул=1
+Очікуємо  A=31/nonce 1, B=69/nonce 0 та відновлення з JSON
+Фактично  height=2 tip=000073e02a5756b58df56d50c37118e2a4d0e379f33895b3fe4488823f358572
+          A=(31, 1) B=(69, 0) мемпул=0 JSON=basic.json valid=True
+PASS

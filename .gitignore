@@ -1,0 +1,23 @@
+# Локальне середовище Python і кеші
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+/.mplconfig/
+/.vscode/
+/.idea/
+/pz1-demo-*/
+*.tmp
+*.log
+
+# Локальні дані, ключі й матеріали
+/data/
+/materials/
+/.env
+/.env.*
+*.key
+*.pem
+*.private.json

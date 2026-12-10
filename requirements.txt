@@ -1,0 +1,6 @@
+cryptography
+fastapi
+uvicorn
+httpx
+pytest
+matplotlib

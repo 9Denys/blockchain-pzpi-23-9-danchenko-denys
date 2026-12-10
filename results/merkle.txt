@@ -1,0 +1,10 @@
+[merkle] Доказ Меркла за заголовками
+Початок   height=0
+Запит доказу  height=2 txid=8fd3a44d9de2986ebc44f7d11ee31e58e2ff2f540beeeeb6b45881b675d1b17b
+Корінь Меркла c2d24de27bd396abfc12845de421fb3344172140f8712ff748bf6886b0d025e1
+Лист index=2 із 3
+  right 950d5d7387317541b4ba273c8ba4d0c68a1a040827e23ad96ba9af28c22bc3d7
+  left  e9601e7c107b33a1be698b5b9ce8bbed16b0c29527fd2d8239b794bdecc18919
+Очікуємо  прийняття вихідного доказу й відхилення після зміни одного біта
+Фактично  valid=True changed_valid=False заголовків=3 тип=BlockHeader
+PASS
