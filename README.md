@@ -113,7 +113,7 @@ $env:PYTEST_DEBUG_TEMPROOT = (Resolve-Path -LiteralPath '.\.venv').Path
 .\.venv\Scripts\python.exe scripts\demo.py all
 ```
 
-Змінна PowerShell спрямовує тимчасові файли pytest у доступний для запису каталог. Фінальна перевірка зібрала **151 успішний тест**. Усі **10 демонстрацій** отримали `PASS`. [Вивід pytest](results/tests.txt).
+Змінна PowerShell спрямовує тимчасові файли pytest у доступний для запису каталог. Під час перевірки успішно пройшли **40 автоматичних тестів**. Усі **10 демонстрацій** отримали `PASS`. [Вивід pytest](results/tests.txt).
 
 Для одного випадку виконайте `.\.venv\Scripts\python.exe scripts\demo.py attacks --attack N`, підставивши номер із таблиці. `attacks` без `--attack` перевіряє всі п’ять випадків на тимчасових даних.
 

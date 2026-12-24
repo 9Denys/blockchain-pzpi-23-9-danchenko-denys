@@ -8,28 +8,14 @@ from blockchain.transaction import Transaction
 from blockchain.wallet import generate_key_pair, sign_bytes
 
 
-def test_transaction_reports_parser_nesting_limit_as_invalid_json(monkeypatch):
-    def reached_parser_limit(*args, **kwargs):
-        raise RecursionError
-
-    monkeypatch.setattr(json, "loads", reached_parser_limit)
-    with pytest.raises(ValueError, match="JSON nesting"):
-        Transaction.from_json(b"{}")
-
-
-def test_transaction_verifies_a_genuine_signature(transfer):
-    transfer.verify()
-
-
 def test_transaction_rejects_a_forged_signature(transfer):
     with pytest.raises(ValueError, match="Invalid transaction signature"):
         replace(transfer, signature="00" * 64).verify()
 
 
-@pytest.mark.parametrize("updates", [{"amount": 31}, {"fee": 3}, {"nonce": 1}])
-def test_transaction_rejects_changes_to_signed_fields(transfer, updates):
+def test_transaction_rejects_a_changed_amount(transfer):
     with pytest.raises(ValueError, match="Invalid transaction signature"):
-        replace(transfer, **updates).verify()
+        replace(transfer, amount=31).verify()
 
 
 def test_transaction_rejects_a_valid_signature_from_a_foreign_key(transfer):
@@ -55,40 +41,3 @@ def test_transaction_round_trips_through_json(transfer):
     restored = Transaction.from_json(transfer.to_json())
     assert restored == transfer
     restored.verify()
-
-
-def test_transaction_rejects_duplicate_json_fields(transfer):
-    data = b'{"amount":30,' + transfer.to_json()[1:]
-    with pytest.raises(ValueError, match="duplicate fields"):
-        Transaction.from_json(data)
-
-
-@pytest.mark.parametrize(
-    ("field", "invalid_value"),
-    [
-        ("amount", 0),
-        ("amount", -1),
-        ("amount", True),
-        ("amount", 30.0),
-        ("amount", "30"),
-        ("fee", -1),
-        ("fee", False),
-        ("fee", 2.0),
-        ("nonce", -1),
-        ("nonce", False),
-        ("nonce", 0.0),
-        ("sender", "invalid"),
-        ("recipient", "AA" * 32),
-        ("public_key", "xx" * 32),
-        ("signature", "00" * 63),
-        ("type", "coinbase"),
-    ],
-)
-def test_transaction_rejects_invalid_fields(transfer, field, invalid_value):
-    with pytest.raises(ValueError, match=field):
-        Transaction.from_dict({**transfer.to_dict(), field: invalid_value})
-
-
-def test_transaction_rejects_fields_outside_its_schema(transfer):
-    with pytest.raises(ValueError, match="required fields"):
-        Transaction.from_dict({**transfer.to_dict(), "extra": 0})

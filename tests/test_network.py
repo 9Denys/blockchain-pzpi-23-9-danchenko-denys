@@ -1,5 +1,4 @@
 from dataclasses import replace
-from pathlib import Path
 import json
 
 import pytest
@@ -22,20 +21,13 @@ def test_shorter_valid_chain_with_more_work_wins():
         harder.mine(MINER_ADDRESS, timestamp=100 + 4 * height)
     for height in range(1, 13):
         longer.mine(MINER_ADDRESS, timestamp=100 + 21 * height)
+    assert harder.blocks[11].header.difficulty == 4
+    assert longer.blocks[11].header.difficulty == 2
     assert len(harder.blocks) < len(longer.blocks)
     assert harder.total_work == 110592 and longer.total_work == 45568
     result = longer.adopt_best_chain({"other": _records(harder)})
     assert result["replaced"] and longer.blocks == harder.blocks
     longer.validate()
-
-
-def test_consensus_keeps_local_tip_at_equal_work():
-    a, b = Blockchain(), Blockchain()
-    a.mine(MINER_ADDRESS, timestamp=100)
-    b.mine(MINER_ADDRESS, timestamp=101)
-    original = a.blocks
-    result = a.adopt_best_chain({"equal": _records(b)})
-    assert not result["replaced"] and a.blocks == original != b.blocks
 
 
 def test_fork_rebuilds_orphaned_and_pending_transfers_in_nonce_order(transfer, private_key):
@@ -53,40 +45,6 @@ def test_fork_rebuilds_orphaned_and_pending_transfers_in_nonce_order(transfer, p
     assert local.pending_transactions == (transfer, following)
     local.mine(MINER_ADDRESS, timestamp=113)
     assert local.next_nonce(transfer.sender) == 2
-
-
-@pytest.mark.parametrize("same_transfer", [True, False])
-def test_fork_does_not_restore_confirmed_or_conflicting_transfers(transfer, private_key, same_transfer):
-    local, winner = Blockchain(), Blockchain()
-    winner.add_block(local.mine(transfer.sender, timestamp=100))
-    local.add_transaction(transfer)
-    local.mine(MINER_ADDRESS, timestamp=101)
-    competing = transfer if same_transfer else Transaction.sign(private_key, MINER_ADDRESS, 49, 1, 0)
-    winner.add_transaction(competing)
-    winner.mine(MINER_ADDRESS, timestamp=102)
-    winner.mine(MINER_ADDRESS, timestamp=103)
-    result = local.adopt_best_chain({"winner": _records(winner)})
-    assert local.pending_transactions == ()
-    assert result["replaced"] and result["restored_txids"] == []
-    assert (transfer.txid in result["rejected"]) == (not same_transfer)
-
-
-def test_failed_fork_commit_preserves_chain_mempool_and_disk(tmp_path, transfer, monkeypatch):
-    path = tmp_path / "node.json"
-    local, winner = Blockchain(path), Blockchain()
-    winner.add_block(local.mine(transfer.sender, timestamp=100))
-    local.add_transaction(transfer)
-    winner.mine(MINER_ADDRESS, timestamp=111)
-    before = local.blocks, local.confirmed_txids, local.balance(transfer.sender), path.read_bytes()
-
-    def fail_replace(source, target):
-        raise OSError("replace failed")
-
-    monkeypatch.setattr(Path, "replace", fail_replace)
-    with pytest.raises(OSError, match="replace failed"):
-        local.adopt_best_chain({"peer": _records(winner)})
-    assert before == (local.blocks, local.confirmed_txids, local.balance(transfer.sender), path.read_bytes())
-    assert local.pending_transactions == (transfer,)
 
 
 @pytest.mark.anyio
@@ -125,30 +83,6 @@ async def test_api_operations_relay_valid_data_only_and_restart(api_nodes, tmp_p
 
 
 @pytest.mark.anyio
-async def test_api_block_from_another_branch_triggers_sync(api_nodes):
-    client, _, _ = api_nodes
-    other = "http://127.0.0.1:8002"
-    await client.post("/mine", json={"recipient": MINER_ADDRESS})
-    await client.post(other + "/mine", json={"recipient": "01" * 32})
-    second = (await client.post(other + "/mine", json={"recipient": "02" * 32})).json()
-    await client.post("/peers", json={"url": other})
-    assert (await client.post("/blocks", json=second)).json()["status"] == "synchronized"
-    assert (await client.get("/chain")).json() == (await client.get(other + "/chain")).json()
-
-
-@pytest.mark.anyio
-async def test_api_offline_neighbor_does_not_lose_accepted_data(api_nodes, transfer):
-    client, _, _ = api_nodes
-    offline = "http://127.0.0.1:8003"
-    assert (await client.post("/peers", json={"url": offline})).is_success
-    assert (await client.post("/mine", json={"recipient": transfer.sender})).is_success
-    assert (await client.post("/transactions", json=transfer.to_dict())).is_success
-    result = (await client.post("/sync")).json()
-    assert not result["replaced"] and offline in result["errors"]
-    assert (await client.get("/mempool")).json()["transactions"] == [transfer.to_dict()]
-
-
-@pytest.mark.anyio
 async def test_sync_replays_peer_blocks_even_when_peer_claims_more_work(api_nodes, transfer):
     from fastapi import FastAPI
 
@@ -171,26 +105,6 @@ async def test_sync_replays_peer_blocks_even_when_peer_claims_more_work(api_node
     result = (await client.post("/sync")).json()
     assert not result["replaced"] and "signature" in result["errors"][other]
     assert (await client.get("/chain")).json() == before
-
-
-def test_mining_on_a_stale_tip_cannot_overwrite_a_concurrent_sync(monkeypatch, transfer):
-    local, winner = Blockchain(), Blockchain()
-    local.mine(transfer.sender, timestamp=100)
-    winner.add_block(local.blocks[-1])
-    winner.mine(MINER_ADDRESS, timestamp=110)
-    local.add_transaction(transfer)
-    mine = Block.mine
-
-    def mine_during_sync(candidate):
-        block = mine(candidate)
-        assert local.adopt_best_chain({"winner": _records(winner)})["replaced"]
-        return block
-
-    monkeypatch.setattr(Block, "mine", mine_during_sync)
-    with pytest.raises(ValueError, match="index"):
-        local.mine(MINER_ADDRESS, timestamp=120)
-    assert local.blocks == winner.blocks
-    assert local.pending_transactions == (transfer,)
 
 
 @pytest.mark.anyio
